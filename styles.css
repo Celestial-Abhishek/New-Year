@@ -30,14 +30,17 @@ html {
   color: var(--text-main);
   font-family: var(--font-sans);
   overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   background: radial-gradient(circle at 50% 15%, #111836 0%, var(--bg-deep) 65%);
   position: relative;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
 }
 
 /* Fullscreen Interactive Sky Canvas */
@@ -232,10 +235,11 @@ main {
 
 .section {
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 5.5rem 1.5rem;
+  padding: 5.5rem 1.25rem;
 }
 
 /* Hero Section */
@@ -900,10 +904,10 @@ main {
   50% { transform: translateY(-10px); }
 }
 
-/* Responsive Adjustments */
+/* Responsive Adjustments & Mobile GPU Optimization */
 @media (max-width: 780px) {
   .hud {
-    padding: 0.85rem 1rem;
+    padding: max(0.75rem, env(safe-area-inset-top)) 1rem 0.75rem;
   }
 
   .hud-btn .btn-label {
@@ -911,11 +915,38 @@ main {
   }
 
   .hud-btn {
-    padding: 0.55rem 0.75rem;
+    padding: 0.55rem 0.78rem;
+  }
+
+  /* Replace expensive backdrop-filter blur on mobile/weak GPUs with rich translucent fill */
+  .hud-brand,
+  .hud-btn,
+  .time-card,
+  .glass-panel,
+  .cta-secondary,
+  .midnight-banner,
+  .eyebrow-pill {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(10, 14, 30, 0.84);
+  }
+
+  .aurora-overlay {
+    animation: none;
+    opacity: 0.85;
+  }
+
+  .title-year {
+    filter: none;
+    text-shadow: 0 0 24px rgba(245, 196, 81, 0.28);
   }
 
   .input-row {
     flex-direction: column;
+  }
+
+  .btn-release {
+    justify-content: center;
   }
 
   .oracle-layout {
@@ -926,6 +957,52 @@ main {
 
   .oracle-copy {
     align-items: center;
+  }
+}
+
+@media (max-width: 440px) {
+  .section {
+    padding: 5rem 0.95rem 3.5rem;
+  }
+
+  .countdown-grid {
+    gap: 0.3rem;
+  }
+
+  .time-card {
+    min-width: 60px;
+    padding: 0.7rem 0.4rem;
+    border-radius: 12px;
+  }
+
+  .time-value {
+    font-size: 1.55rem;
+  }
+
+  .time-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+  }
+
+  .time-sep {
+    font-size: 1.25rem;
+    padding-bottom: 0.8rem;
+  }
+
+  .hero-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .cta-primary,
+  .cta-secondary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .oracle-card {
+    width: 245px;
+    height: 345px;
   }
 }
 
