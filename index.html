@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Happy New Year 2027 ✨</title>
+    <meta name="description"
+        content="An immersive interactive celebration welcoming 2027 — live countdown, physics fireworks, floating wish lanterns, and celestial soundscape." />
+    <meta property="og:title" content="Happy New Year 2027 ✨" />
+    <meta property="og:description"
+        content="Light up the 2027 sky with interactive fireworks, floating wish lanterns, and a midnight celebration." />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <!-- Fullscreen Interactive Canvas Layers -->
+    <canvas id="sky-canvas" aria-hidden="true"></canvas>
+    <div class="aurora-overlay" aria-hidden="true"></div>
+    <div class="vignette-overlay" aria-hidden="true"></div>
+
+    <!-- Minimal Floating HUD -->
+    <header class="hud" role="banner">
+        <a href="#hero" class="hud-brand" aria-label="2027 Home">
+            <span class="brand-dot"></span>
+            <span class="brand-text">2026 <span class="arrow">→</span> <strong>2027</strong></span>
+        </a>
+
+        <nav class="hud-controls" aria-label="Celebration Controls">
+            <button id="btn-finale" class="hud-btn hud-btn-gold" type="button" title="Launch Grand Finale Fireworks">
+                <span class="btn-icon">🎆</span>
+                <span class="btn-label">Grand Finale</span>
+            </button>
+
+            <button id="btn-preview-midnight" class="hud-btn" type="button" title="Preview Midnight 2027 Celebration">
+                <span class="btn-icon">🕛</span>
+                <span class="btn-label">Midnight Mode</span>
+            </button>
+
+            <button id="btn-sound" class="hud-btn" type="button" aria-pressed="false"
+                title="Toggle Ambient & Firework Sound">
+                <span class="sound-bars" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                </span>
+                <span class="btn-label" id="sound-label">Sound Off</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Single-Page Experience -->
+    <main id="main-content">
+        <!-- Hero Section -->
+        <section id="hero" class="section hero-section">
+            <div class="hero-inner" id="hero-tilt">
+                <div class="eyebrow-pill">
+                    <span class="pulse-ring"></span>
+                    <span id="era-status">COUNTDOWN TO A NEW ERA</span>
+                </div>
+
+                <h1 class="hero-title" aria-label="Happy New Year 2027">
+                    <span class="title-line">HAPPY NEW YEAR</span>
+                    <span class="title-year" data-text="2027">2027</span>
+                </h1>
+
+                <p class="hero-subtitle" id="hero-subtitle">
+                    May every spark in the midnight sky carry a new beginning, fearless dreams, and quiet wonder.
+                </p>
+
+                <!-- Live Countdown Grid -->
+                <div class="countdown-wrapper" id="countdown-wrapper" aria-live="polite">
+                    <div class="countdown-grid">
+                        <div class="time-card">
+                            <span class="time-value" id="cd-days">00</span>
+                            <span class="time-label">Days</span>
+                        </div>
+                        <div class="time-sep" aria-hidden="true">:</div>
+                        <div class="time-card">
+                            <span class="time-value" id="cd-hours">00</span>
+                            <span class="time-label">Hours</span>
+                        </div>
+                        <div class="time-sep" aria-hidden="true">:</div>
+                        <div class="time-card">
+                            <span class="time-value" id="cd-minutes">00</span>
+                            <span class="time-label">Minutes</span>
+                        </div>
+                        <div class="time-sep" aria-hidden="true">:</div>
+                        <div class="time-card">
+                            <span class="time-value" id="cd-seconds">00</span>
+                            <span class="time-label">Seconds</span>
+                        </div>
+                    </div>
+                    <div class="timezone-note" id="timezone-note">Local Time • Jan 1, 2027</div>
+                </div>
+
+                <!-- Midnight Celebration Banner (shown at 00:00:00 or in Midnight Mode) -->
+                <div class="midnight-banner hidden" id="midnight-banner">
+                    <span class="midnight-badge">✨ THE CLOCK HAS STRUCK MIDNIGHT ✨</span>
+                    <p>Welcome to 2027. Light up the sky below or release a wish lantern into the new year.</p>
+                </div>
+
+                <!-- Hero Actions -->
+                <div class="hero-actions">
+                    <a href="#wishes" class="cta-primary">
+                        <span>Release a 2027 Wish</span>
+                        <span class="cta-arrow">↓</span>
+                    </a>
+                    <a href="#oracle" class="cta-secondary">
+                        <span>Draw Your 2027 Card</span>
+                    </a>
+                </div>
+
+                <p class="sky-hint">
+                    <span class="hint-spark">✦</span> Click or tap anywhere in the open sky to launch fireworks
+                </p>
+            </div>
+        </section>
+
+        <!-- Interactive Sky Lantern Wishes Section -->
+        <section id="wishes" class="section wishes-section">
+            <div class="glass-panel wish-panel reveal-on-scroll">
+                <div class="panel-header">
+                    <span class="section-tag">SKY LANTERNS</span>
+                    <h2>Send a Wish Into 2027</h2>
+                    <p>Write a hope, resolution, or message. Release it to watch your glowing lantern drift across
+                        the midnight sky.</p>
+                </div>
+
+                <form id="wish-form" class="wish-form" autocomplete="off">
+                    <div class="input-row">
+                        <input type="text" id="wish-input" maxlength="72"
+                            placeholder="e.g., Build something meaningful, travel far, find peace..."
+                            aria-label="Your 2027 wish" required />
+                        <button type="submit" class="btn-release">
+                            <span>Release Lantern</span>
+                            <span aria-hidden="true">🏮</span>
+                        </button>
+                    </div>
+
+                    <div class="lantern-colors" role="radiogroup" aria-label="Lantern Glow Color">
+                        <span class="color-label">Lantern Aura:</span>
+                        <button type="button" class="color-swatch active" data-color="#ffb347"
+                            style="--swatch: #ffb347;" aria-label="Amber Gold" aria-checked="true"></button>
+                        <button type="button" class="color-swatch" data-color="#ff6b9d" style="--swatch: #ff6b9d;"
+                            aria-label="Rose Coral" aria-checked="false"></button>
+                        <button type="button" class="color-swatch" data-color="#5eead4" style="--swatch: #5eead4;"
+                            aria-label="Aurora Teal" aria-checked="false"></button>
+                        <button type="button" class="color-swatch" data-color="#a78bfa" style="--swatch: #a78bfa;"
+                            aria-label="Celestial Violet" aria-checked="false"></button>
+                    </div>
+                </form>
+
+                <div class="recent-wishes">
+                    <div class="recent-header">
+                        <span>Floating in the sky</span>
+                        <span id="lantern-count" class="count-pill">0 lanterns</span>
+                    </div>
+                    <div id="wish-chips" class="wish-chips" aria-live="polite"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2027 Celestial Oracle Card Section -->
+        <section id="oracle" class="section oracle-section">
+            <div class="oracle-layout reveal-on-scroll">
+                <div class="oracle-copy">
+                    <span class="section-tag">2027 GUIDING WORD</span>
+                    <h2>Your Celestial Card</h2>
+                    <p>Every new year carries a quiet theme. Tap the card to draw your guiding word and intention
+                        for 2027.</p>
+                    <button id="btn-redraw" class="cta-secondary" type="button">
+                        <span>Shuffle &amp; Draw New Card</span>
+                    </button>
+                </div>
+
+                <div class="card-stage">
+                    <div class="oracle-card" id="oracle-card" tabindex="0" role="button"
+                        aria-label="Draw your 2027 celestial card">
+                        <div class="card-face card-front">
+                            <div class="card-border">
+                                <span class="card-corner tl">✦</span>
+                                <span class="card-corner tr">✦</span>
+                                <span class="card-corner bl">✦</span>
+                                <span class="card-corner br">✦</span>
+                                <div class="card-emblem">
+                                    <div class="emblem-ring"></div>
+                                    <span class="emblem-year">2027</span>
+                                </div>
+                                <p class="card-prompt">TAP TO REVEAL</p>
+                            </div>
+                        </div>
+
+                        <div class="card-face card-back">
+                            <div class="card-border">
+                                <span class="card-kicker">YOUR 2027 THEME</span>
+                                <h3 class="card-word" id="oracle-word">MOMENTUM</h3>
+                                <div class="card-divider"></div>
+                                <p class="card-message" id="oracle-message">
+                                    Small, consistent steps will compound into breakthroughs you never saw coming.
+                                </p>
+                                <span class="card-number" id="oracle-num">ARCANA • I</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <p>Crafted for the arrival of <strong>2027</strong> • Click anywhere in the sky to celebrate</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
