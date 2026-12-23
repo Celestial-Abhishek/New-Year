@@ -1,6 +1,12 @@
 (() => {
   "use strict";
 
+  // Detect mobile / low-power processors; dynamically upgrades to low-power if FPS drops
+  let isLowPower =
+    (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+    window.innerWidth <= 768 ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   // =========================================================
   // 1. PROCEDURAL WEB AUDIO ENGINE (No external audio files)
   // =========================================================
@@ -38,28 +44,46 @@
       this.dryBus.gain.value = 0.85;
       this.dryBus.connect(this.masterGain);
 
-      // Outdoor night-sky impulse response reverb (1.9s dark echo)
-      const irLen = Math.floor(this.ctx.sampleRate * 1.9);
-      const irBuffer = this.ctx.createBuffer(2, irLen, this.ctx.sampleRate);
-      for (let ch = 0; ch < 2; ch++) {
-        const chData = irBuffer.getChannelData(ch);
-        for (let i = 0; i < irLen; i++) {
-          const decay = Math.pow(1 - i / irLen, 2.8);
-          chData[i] = (Math.random() * 2 - 1) * decay;
+      // Outdoor night-sky echo: cheap DelayNode on weak CPUs, Convolver on fast CPUs
+      if (isLowPower) {
+        const delay = this.ctx.createDelay(0.5);
+        delay.delayTime.value = 0.21;
+        const fb = this.ctx.createGain();
+        fb.gain.value = 0.28;
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 720;
+
+        this.reverbBus = this.ctx.createGain();
+        this.reverbBus.gain.value = 0.35;
+        this.reverbBus.connect(delay);
+        delay.connect(lp);
+        lp.connect(fb);
+        fb.connect(delay);
+        lp.connect(this.masterGain);
+      } else {
+        const irLen = Math.floor(this.ctx.sampleRate * 1.15);
+        const irBuffer = this.ctx.createBuffer(2, irLen, this.ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const chData = irBuffer.getChannelData(ch);
+          for (let i = 0; i < irLen; i++) {
+            const decay = Math.pow(1 - i / irLen, 3.0);
+            chData[i] = (Math.random() * 2 - 1) * decay;
+          }
         }
+        const convolver = this.ctx.createConvolver();
+        convolver.buffer = irBuffer;
+
+        const reverbFilter = this.ctx.createBiquadFilter();
+        reverbFilter.type = "lowpass";
+        reverbFilter.frequency.value = 780;
+
+        this.reverbBus = this.ctx.createGain();
+        this.reverbBus.gain.value = 0.4;
+        this.reverbBus.connect(convolver);
+        convolver.connect(reverbFilter);
+        reverbFilter.connect(this.masterGain);
       }
-      const convolver = this.ctx.createConvolver();
-      convolver.buffer = irBuffer;
-
-      const reverbFilter = this.ctx.createBiquadFilter();
-      reverbFilter.type = "lowpass";
-      reverbFilter.frequency.value = 780;
-
-      this.reverbBus = this.ctx.createGain();
-      this.reverbBus.gain.value = 0.42;
-      this.reverbBus.connect(convolver);
-      convolver.connect(reverbFilter);
-      reverbFilter.connect(this.masterGain);
 
       // Reusable 1.5s white noise buffer
       const bufferSize = Math.floor(this.ctx.sampleRate * 1.5);
@@ -300,7 +324,8 @@
   const motes = [];
 
   function resizeCanvas() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    isLowPower = isLowPower || window.innerWidth <= 768;
+    dpr = isLowPower ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = Math.floor(width * dpr);
@@ -314,7 +339,7 @@
 
   function initMotes() {
     motes.length = 0;
-    const count = 42;
+    const count = isLowPower ? 14 : 32;
     for (let i = 0; i < count; i++) {
       motes.push({
         x: Math.random() * width,
@@ -330,7 +355,8 @@
 
   function initStars() {
     stars.length = 0;
-    const count = Math.min(220, Math.floor((width * height) / 7000));
+    const maxStars = isLowPower ? 75 : 160;
+    const count = Math.min(maxStars, Math.floor((width * height) / 9000));
     for (let i = 0; i < count; i++) {
       stars.push({
         x: Math.random() * width,
@@ -415,14 +441,23 @@
 
     explode() {
       sound.playBurst(this.style === "willow" ? 1.15 : 0.95, this.isAmbient, this.pan, this.style);
-      flashes.push({
-        x: this.x,
-        y: this.y,
-        r: this.style === "willow" ? 170 : 120,
-        color: this.palette[0],
-        alpha: 0.28,
-      });
-      const count = this.style === "ring" ? 56 : this.style === "willow" ? 75 : 85;
+      if (!isLowPower) {
+        flashes.push({
+          x: this.x,
+          y: this.y,
+          r: this.style === "willow" ? 160 : 115,
+          color: this.palette[0],
+          alpha: 0.24,
+        });
+      }
+
+      const maxParticles = isLowPower ? 240 : 620;
+      if (particles.length > maxParticles) {
+        particles.splice(0, particles.length - maxParticles);
+      }
+
+      const baseCount = this.style === "ring" ? 50 : this.style === "willow" ? 66 : 74;
+      const count = isLowPower ? Math.floor(baseCount * 0.5) : baseCount;
 
       for (let i = 0; i < count; i++) {
         let angle = (Math.PI * 2 * i) / count;
@@ -515,13 +550,16 @@
     ctx.save();
     ctx.translate(l.x, l.y);
 
-    // Outer atmospheric glow
-    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 46 * l.scale);
-    glow.addColorStop(0, `${l.color}66`);
-    glow.addColorStop(1, "transparent");
-    ctx.fillStyle = glow;
+    // Lightweight two-layer glow (avoids per-frame createRadialGradient GC)
+    ctx.fillStyle = l.color;
+    ctx.globalAlpha = 0.11;
     ctx.beginPath();
-    ctx.arc(0, 0, 46 * l.scale, 0, Math.PI * 2);
+    ctx.arc(0, 0, 38 * l.scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.globalAlpha = 0.22;
+    ctx.beginPath();
+    ctx.arc(0, 0, 22 * l.scale, 0, Math.PI * 2);
     ctx.fill();
 
     // Lantern body
@@ -532,10 +570,7 @@
     ctx.lineTo(-w * 0.36, h * 0.5);
     ctx.closePath();
 
-    const bodyGrad = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
-    bodyGrad.addColorStop(0, l.color);
-    bodyGrad.addColorStop(1, "#fff3d1");
-    ctx.fillStyle = bodyGrad;
+    ctx.fillStyle = l.color;
     ctx.globalAlpha = l.alpha;
     ctx.fill();
 
@@ -550,12 +585,27 @@
     ctx.restore();
   }
 
-  // Main Animation Loop
+  // Main Animation Loop with Adaptive FPS & Tab Visibility Pause
   let autoFireworkTimer = 0;
   let midnightMode = false;
+  let lastFrameTime = performance.now();
+  let slowFrameStreak = 0;
+  let rafId = null;
 
-  function animate() {
-    requestAnimationFrame(animate);
+  function animate(now = performance.now()) {
+    rafId = requestAnimationFrame(animate);
+
+    const dt = now - lastFrameTime;
+    lastFrameTime = now;
+    if (!isLowPower && dt > 42 && dt < 200) {
+      slowFrameStreak++;
+      if (slowFrameStreak >= 12) {
+        isLowPower = true;
+        resizeCanvas();
+      }
+    } else {
+      slowFrameStreak = 0;
+    }
 
     // Smooth parallax interpolation
     pointer.x += (pointer.targetX - pointer.x) * 0.05;
@@ -1033,6 +1083,19 @@
   } else {
     revealEls.forEach((el) => el.classList.add("is-visible"));
   }
+
+  // Pause animation loop when tab is hidden to save battery and CPU
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    } else if (!rafId) {
+      lastFrameTime = performance.now();
+      animate();
+    }
+  });
 
   // =========================================================
   // 7. INITIALIZE
