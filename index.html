@@ -3,7 +3,10 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#04050d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Happy New Year 2027 ✨</title>
     <meta name="description"
         content="An immersive interactive celebration welcoming 2027 — live countdown, physics fireworks, floating wish lanterns, and celestial soundscape." />
@@ -116,7 +119,7 @@
                 </div>
 
                 <p class="sky-hint">
-                    <span class="hint-spark">✦</span> Click or tap anywhere in the open sky to launch fireworks
+                    <span class="hint-spark">✦</span> Tap or swipe anywhere in the sky to launch fireworks
                 </p>
             </div>
         </section>
@@ -133,7 +136,7 @@
 
                 <form id="wish-form" class="wish-form" autocomplete="off">
                     <div class="input-row">
-                        <input type="text" id="wish-input" maxlength="72"
+                        <input type="text" id="wish-input" maxlength="72" enterkeyhint="send"
                             placeholder="e.g., Build something meaningful, travel far, find peace..."
                             aria-label="Your 2027 wish" required />
                         <button type="submit" class="btn-release">
