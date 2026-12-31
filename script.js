@@ -1014,28 +1014,53 @@
   });
 
   // =========================================================
-  // 6. POINTER PARALLAX, CLICK-TO-FIRE & HUD CONTROLS
+  // 6. POINTER PARALLAX, TAP/SWIPE-TO-FIRE, HAPTICS & HUD
   // =========================================================
   const heroTilt = document.getElementById("hero-tilt");
+  const supportsHover = window.matchMedia("(hover: hover)").matches;
+  let isSwipingSky = false;
+  let lastSwipeFireTime = 0;
+
+  function haptic(pattern = 12) {
+    if (navigator.vibrate) {
+      try { navigator.vibrate(pattern); } catch (_) {}
+    }
+  }
 
   window.addEventListener("pointermove", (e) => {
     pointer.targetX = e.clientX / window.innerWidth;
     pointer.targetY = e.clientY / window.innerHeight;
 
-    if (heroTilt && window.innerWidth > 768) {
+    if (heroTilt && supportsHover && !isLowPower) {
       const rx = (pointer.targetY - 0.5) * -6;
       const ry = (pointer.targetX - 0.5) * 6;
       heroTilt.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg)`;
     }
-  });
 
-  // Click anywhere on open sky to launch a firework
+    if (isSwipingSky) {
+      const now = performance.now();
+      if (now - lastSwipeFireTime > 150) {
+        lastSwipeFireTime = now;
+        launchFirework(e.clientX, e.clientY);
+        haptic(8);
+      }
+    }
+  }, { passive: true });
+
+  // Tap or swipe anywhere on open sky to launch fireworks
   document.addEventListener("pointerdown", (e) => {
     if (e.target.closest("a, button, input, .glass-panel, .oracle-card, .hud")) return;
+    isSwipingSky = true;
+    lastSwipeFireTime = performance.now();
     launchFirework(e.clientX, e.clientY);
+    haptic(14);
   });
 
+  window.addEventListener("pointerup", () => { isSwipingSky = false; });
+  window.addEventListener("pointercancel", () => { isSwipingSky = false; });
+
   document.getElementById("btn-finale").addEventListener("click", () => {
+    haptic([20, 40, 25]);
     triggerGrandFinale();
   });
 
